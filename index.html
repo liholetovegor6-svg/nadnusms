@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nadnusms | Ultimate Mobile & Desktop</title>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <style>
+        :root { --bg: #0b0d14; --side: #11141d; --accent: #6366f1; --text: #f8fafc; --dim: #94a3b8; --card: #181c27; --green: #10b981; --red: #f43f5e; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- АДАПТИВНОСТЬ ПОД ТЕЛЕФОН --- */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            nav { width: 100% !important; height: 65px !important; flex-direction: row !important; order: 2; padding: 0 10px !important; justify-content: space-around; border-top: 1px solid #1e222d; border-right: none !important; }
+            .logo, .nav-link span:last-child { display: none; }
+            .nav-link { padding: 10px !important; margin: 0 !important; font-size: 24px; }
+            main { padding: 80px 15px 85px !important; order: 1; }
+            header { left: 0 !important; padding: 0 20px !important; height: 60px !important; background: var(--side); }
+            .card-profile { padding: 25px !important; }
+            .chat-container { flex-direction: column; height: 75vh !important; }
+            .chat-list { width: 100% !important; height: 100px !important; border-right: none !important; border-bottom: 1px solid #232a3a; }
+        }
+
+        /* TOASTS */
+        #toast-box { position: fixed; bottom: 80px; right: 20px; z-index: 10000; }
+        .toast { background: var(--card); border-left: 4px solid var(--accent); padding: 12px 20px; border-radius: 10px; margin-top: 10px; animation: slideIn 0.3s forwards; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        @keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+
+        /* SIDEBAR & HEADER */
+        nav { width: 280px; background: var(--side); padding: 30px; display: flex; flex-direction: column; flex-shrink: 0; border-right: 1px solid #1e222d; }
+        .logo { font-size: 26px; font-weight: 700; color: var(--accent); margin-bottom: 40px; }
+        .nav-link { padding: 14px 18px; margin: 5px 0; border-radius: 12px; cursor: pointer; color: var(--dim); display: flex; align-items: center; gap: 12px; transition: 0.3s; }
+        .nav-link.active { background: var(--accent); color: white; }
+        header { position: fixed; top: 0; left: 280px; right: 0; height: 70px; display: flex; align-items: center; justify-content: flex-end; padding: 0 40px; z-index: 100; backdrop-filter: blur(10px); }
+        .bell { cursor: pointer; font-size: 22px; color: #fbbf24; position: relative; }
+        .badge { position: absolute; top: -5px; right: -5px; background: var(--red); width: 16px; height: 16px; border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; visibility: hidden; }
+        .badge.active { visibility: visible; }
+        #notif-drop { position: absolute; top: 75px; right: 30px; width: 300px; background: var(--card); border: 1px solid #2d323f; border-radius: 15px; display: none; padding: 15px; z-index: 1000; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+
+        /* MAIN CONTENT */
+        main { flex-grow: 1; padding: 100px 40px 40px; overflow-y: auto; display: flex; justify-content: center; }
+        .page { display: none; width: 100%; max-width: 650px; animation: fadeIn 0.3s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .card { background: var(--card); padding: 25px; border-radius: 20px; border: 1px solid #232a3a; margin-bottom: 20px; position: relative; }
+
+        /* PROFILE */
+        .av-box { width: 110px; height: 110px; border-radius: 50%; background: #232a3a; margin: 0 auto 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; border: 2px solid #334155; cursor: pointer; position: relative; }
+        .av-box img { width: 100%; height: 100%; object-fit: cover; }
+        .av-over { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.2s; font-size: 20px; }
+        .av-box:hover .av-over { opacity: 1; }
+
+        /* MESSENGER & VOICE & READ STATUS */
+        .chat-container { display: flex; height: 550px; background: var(--card); border-radius: 20px; overflow: hidden; border: 1px solid #232a3a; }
+        .chat-list { width: 220px; border-right: 1px solid #232a3a; background: #0e1118; overflow-y: auto; }
+        .chat-main { flex: 1; display: flex; flex-direction: column; }
+        .chat-msgs { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg-bub { padding: 10px 15px; border-radius: 12px; max-width: 75%; font-size: 14px; position: relative; }
+        .msg-bub.sent { align-self: flex-end; background: var(--accent); }
+        .msg-bub.recv { align-self: flex-start; background: #2d3647; }
+        .read-status { font-size: 10px; margin-left: 5px; color: var(--dim); }
+        .read-status.seen { color: var(--green); }
+        .chat-input { padding: 15px; display: flex; gap: 10px; border-top: 1px solid #232a3a; align-items: center; }
+        .voice-btn { background: #2d3647; border: none; color: white; padding: 10px; border-radius: 50%; cursor: pointer; width: 45px; height: 45px; }
+        .voice-btn.recording { background: var(--red); animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* INPUTS & BUTTONS */
+        input, textarea { width: 100%; padding: 12px; background: #0b0d14; border: 1px solid #232a3a; border-radius: 10px; color: white; margin-bottom: 10px; font-family: inherit; outline: none; }
+        .btn-green { background: var(--green); color: white; border: none; padding: 14px; border-radius: 10px; cursor: pointer; font-weight: 600; width: 100%; transition: 0.2s; }
+        .friend-btn { background: var(--accent); color: white; border: none; padding: 8px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; min-width: 140px; }
+        .friend-btn.sent { background: #2d3a4f; color: var(--dim); }
+        .friend-btn.sent:hover { background: var(--red) !important; color: white !important; }
+
+        .del-post { position: absolute; top: 15px; right: 15px; color: var(--dim); cursor: pointer; font-size: 20px; }
+        .hidden { display: none !important; }
+        #auth-screen { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 5000; }
+    </style>
+</head>
+<body>
+
+    <div id="toast-box"></div>
+    <header id="app-header" class="hidden">
+        <div class="bell" onclick="toggleNotifs()">🔔<div id="notif-badge" class="badge">0</div></div>
+        <div id="notif-drop"></div>
+    </header>
+
+    <div id="auth-screen">
+        <div class="card" id="l-form" style="width:360px; text-align:center">
+            <h1 style="color:var(--accent)">Nadnusms</h1>
+            <input type="text" id="l-u" placeholder="@username">
+            <input type="password" id="l-p" placeholder="Пароль">
+            <button class="btn-green" style="background:var(--accent)" onclick="handleAuth('login')">Войти</button>
+            <p onclick="toggleAuth(true)" style="margin-top:20px; cursor:pointer; color:var(--dim); font-size:13px">Нет аккаунта? <b>Регистрация</b></p>
+        </div>
+        <div class="card hidden" id="r-form" style="width:360px; text-align:center">
+            <h2>Регистрация</h2>
+            <input type="text" id="r-l" placeholder="Фамилия">
+            <input type="text" id="r-f" placeholder="Имя">
+            <input type="text" id="r-u" placeholder="@username" oninput="checkU(this.value)">
+            <div id="u-err" style="color:var(--red); font-size:12px; display:none; margin-bottom:10px">Ник занят</div>
+            <input type="password" id="r-p" placeholder="Пароль">
+            <button class="btn-green" id="r-btn" onclick="handleAuth('reg')">Создать аккаунт</button>
+            <p onclick="toggleAuth(false)" style="margin-top:20px; cursor:pointer; color:var(--dim); font-size:13px">Уже есть аккаунт? <b>Войти</b></p>
+        </div>
+    </div>
+
+    <div id="app" class="hidden" style="display: flex; width: 100%;">
+        <nav>
+            <div class="logo">Nadnusms</div>
+            <div class="nav-link active" onclick="showPage('profile-page', this)"><span>👤</span> <span>Профиль</span></div>
+            <div class="nav-link" onclick="showPage('feed-page', this)"><span>📱</span> <span>Лента</span></div>
+            <div class="nav-link" onclick="showPage('msg-page', this)"><span>💬</span> <span>Чаты</span></div>
+            <div class="nav-link" onclick="showPage('search-page', this)"><span>🔍</span> <span>Поиск</span></div>
+            <div class="nav-link" style="margin-top:auto; color:var(--red)" onclick="logout()"><span>🚪</span> <span>Выход</span></div>
+        </nav>
+
+        <main>
+            <section id="profile-page" class="page active">
+                <div class="card" style="text-align:center">
+                    <div class="av-box" onclick="document.getElementById('av-in').click()"><div id="my-av">?</div><div class="av-over">📷</div></div>
+                    <input type="file" id="av-in" hidden accept="image/*" onchange="upAv()">
+                    <h2 id="my-name"></h2><p id="my-user" style="color:var(--accent)"></p>
+                    <div style="text-align:left; margin-top:20px">
+                        <input type="text" id="e-l" placeholder="Фамилия"><input type="text" id="e-f" placeholder="Имя">
+                        <button class="btn-green" onclick="saveP()">Сохранить</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="feed-page" class="page">
+                <div class="card">
+                    <textarea id="p-t" placeholder="Что нового?" rows="2"></textarea>
+                    <label style="cursor:pointer; color:var(--dim); font-size:13px">📎 Медиа <input type="file" id="p-f" hidden accept="image/*,video/*" onchange="preMedia()"></label>
+                    <button class="btn-green" style="width:auto; float:right" onclick="pubPost()">Пост</button><div style="clear:both"></div>
+                </div>
+                <div id="feed-list"></div>
+            </section>
+
+            <section id="msg-page" class="page">
+                <div class="chat-container">
+                    <div class="chat-list" id="chat-sidebar"></div>
+                    <div class="chat-main">
+                        <div id="chat-h" style="padding:15px; border-bottom:1px solid #232a3a; font-weight:600">Выберите диалог</div>
+                        <div class="chat-msgs" id="chat-board"></div>
+                        <div class="chat-input">
+                            <input type="text" id="m-val" placeholder="Текст..." style="margin:0">
+                            <button class="voice-btn" id="v-btn">🎤</button>
+                            <button class="btn-green" style="width:50px" onclick="sendM()">🕊️</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="search-page" class="page"><input type="text" id="s-val" placeholder="Поиск..." oninput="search()"><div id="s-res"></div></section>
+
+            <section id="view-page" class="page">
+                <div class="card" style="text-align:center">
+                    <div id="v-av" class="av-box" style="cursor:default"></div>
+                    <h2 id="v-name"></h2><p id="v-user" style="color:var(--accent); margin-bottom:20px"></p>
+                    <div style="display:flex; gap:10px; justify-content:center">
+                        <button id="v-f-btn" class="friend-btn"></button>
+                        <button class="btn-green" style="background:#2d3647; width:150px" id="v-m-btn">Написать</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('nn_db_v25')) || [];
+        let posts = JSON.parse(localStorage.getItem('nn_posts_v25')) || [];
+        let msgs = JSON.parse(localStorage.getItem('nn_msgs_v25')) || [];
+        let cur = JSON.parse(localStorage.getItem('nn_session'));
+        let target = null, tempMedia = null, recorder, chunks = [];
+
+        window.onload = () => { if(cur) start(); };
+
+        function toast(m) {
+            const t = document.createElement('div'); t.className = 'toast'; t.innerText = m;
+            document.getElementById('toast-box').appendChild(t); setTimeout(() => t.remove(), 3000);
+        }
+
+        function toggleAuth(r) { document.getElementById('l-form').classList.toggle('hidden', r); document.getElementById('r-form').classList.toggle('hidden', !r); }
+
+        function checkU(v) {
+            const exists = db.some(u => u.user === v.trim() && v !== "");
+            document.getElementById('u-err').style.display = exists ? 'block' : 'none';
+            document.getElementById('r-btn').disabled = exists;
+        }
+
+        function handleAuth(type) {
+            if(type === 'reg') {
+                const u = document.getElementById('r-u').value.trim();
+                cur = { last: document.getElementById('r-l').value, first: document.getElementById('r-f').value, user: u, pass: document.getElementById('r-p').value, av: null, notifs: [], requests: [] };
+                db.push(cur);
+            } else {
+                const u = document.getElementById('l-u').value, p = document.getElementById('l-p').value;
+                cur = db.find(x => x.user === u && x.pass === p);
+                if(!cur) return toast("❌ Ошибка");
+            }
+            localStorage.setItem('nn_session', JSON.stringify(cur)); sync(); start();
+        }
+
+        function start() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app').classList.remove('hidden');
+            document.getElementById('app-header').classList.remove('hidden');
+            updateUI(); renderFeed(); renderChatList(); setupVoice();
+        }
+
+        function updateUI() {
+            document.getElementById('my-name').innerText = cur.last + ' ' + cur.first;
+            document.getElementById('my-user').innerText = '@' + cur.user;
+            document.getElementById('e-l').value = cur.last; document.getElementById('e-f').value = cur.first;
+            const av = document.getElementById('my-av');
+            if(cur.av) av.innerHTML = `<img src="${cur.av}">`; else av.innerText = cur.user.charAt(0).toUpperCase();
+            updateBadge();
+        }
+
+        function upAv() {
+            const r = new FileReader(); r.onload = (e) => { cur.av = e.target.result; sync(); updateUI(); toast("📸 Обновлено"); };
+            r.readAsDataURL(document.getElementById('av-in').files[0]);
+        }
+
+        function preMedia() {
+            const r = new FileReader(); r.onload = (e) => { tempMedia = { data: e.target.result, type: document.getElementById('p-f').files[0].type }; toast("📎 Файл готов"); };
+            r.readAsDataURL(document.getElementById('p-f').files[0]);
+        }
+
+        function pubPost() {
+            posts.unshift({ author: cur.user, text: document.getElementById('p-t').value, media: tempMedia, id: Date.now() });
+            localStorage.setItem('nn_posts_v25', JSON.stringify(posts));
+            tempMedia = null; document.getElementById('p-t').value = ''; renderFeed(); toast("📢 Опубликовано");
+        }
+
+        function renderFeed() {
+            document.getElementById('feed-list').innerHTML = posts.map(p => `
+                <div class="card">
+                    ${p.author === cur.user ? `<span class="del-post" onclick="delP(${p.id})">×</span>` : ''}
+                    <b onclick="openUser('${p.author}')" style="cursor:pointer; color:var(--accent)">@${p.author}</b>
+                    <p>${p.text}</p>
+                    ${p.media ? (p.media.type.startsWith('video') ? `<video src="${p.media.data}" style="width:100%" controls></video>` : `<img src="${p.media.data}" style="width:100%">`) : ''}
+                </div>
+            `).join('');
+        }
+
+        function delP(id) { posts = posts.filter(p => p.id !== id); localStorage.setItem('nn_posts_v25', JSON.stringify(posts)); renderFeed(); toast("🗑 Удалено"); }
+
+        function search() {
+            const q = document.getElementById('s-val').value.toLowerCase();
+            const res = db.filter(u => u.user !== cur.user && u.user.includes(q));
+            document.getElementById('s-res').innerHTML = res.map(u => `
+                <div class="card" style="display:flex; align-items:center; gap:15px; cursor:pointer" onclick="openUser('${u.user}')">
+                    <div style="width:40px; height:40px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; overflow:hidden">
+                        ${u.av ? `<img src="${u.av}" style="width:100%">` : u.user.charAt(0).toUpperCase()}
+                    </div>
+                    <b>${u.first} ${u.last}</b>
+                </div>
+            `).join('');
+        }
+
+        function openUser(un) {
+            const u = db.find(x => x.user === un); showPage('view-page');
+            document.getElementById('v-name').innerText = u.last + ' ' + u.first;
+            document.getElementById('v-user').innerText = '@' + u.user;
+            const av = document.getElementById('v-av');
+            if(u.av) av.innerHTML = `<img src="${u.av}">`; else av.innerText = u.user.charAt(0).toUpperCase();
+            const btn = document.getElementById('v-f-btn'); const sent = (cur.requests || []).includes(un);
+            btn.className = sent ? 'friend-btn sent' : 'friend-btn'; btn.innerText = sent ? 'Запрос отправлен' : 'В друзья';
+            btn.onclick = () => { if(!sent) { if(!cur.requests) cur.requests = []; cur.requests.push(un); addNotif(un, `🔔 Запрос от @${cur.user}`); toast("✉️ Отправлено"); } sync(); openUser(un); };
+            document.getElementById('v-m-btn').onclick = () => { target = un; showPage('msg-page'); };
+        }
+
+        async function setupVoice() {
+            const btn = document.getElementById('v-btn');
+            try {
+                const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recorder = new MediaRecorder(s);
+                recorder.ondataavailable = e => chunks.push(e.data);
+                recorder.onstop = () => {
+                    const r = new FileReader(); r.onload = e => { msgs.push({ from: cur.user, to: target, voice: e.target.result, seen: false, id: Date.now() }); localStorage.setItem('nn_msgs_v25', JSON.stringify(msgs)); renderMsgs(); };
+                    r.readAsDataURL(new Blob(chunks, { type: 'audio/ogg' })); chunks = [];
+                };
+                btn.onclick = () => { if(recorder.state === 'inactive') { recorder.start(); btn.classList.add('recording'); } else { recorder.stop(); btn.classList.remove('recording'); } };
+            } catch(e) {}
+        }
+
+        function sendM() {
+            const t = document.getElementById('m-val').value; if(!t || !target) return;
+            msgs.push({ from: cur.user, to: target, text: t, seen: false, id: Date.now() });
+            localStorage.setItem('nn_msgs_v25', JSON.stringify(msgs)); document.getElementById('m-val').value = ''; renderMsgs();
+        }
+
+        function renderMsgs() {
+            if(!target) return;
+            msgs.forEach(m => { if(m.to === cur.user && m.from === target) m.seen = true; });
+            localStorage.setItem('nn_msgs_v25', JSON.stringify(msgs));
+            document.getElementById('chat-h').innerText = "Чат с @" + target;
+            const f = msgs.filter(m => (m.from === cur.user && m.to === target) || (m.from === target && m.to === cur.user));
+            document.getElementById('chat-board').innerHTML = f.map(m => `
+                <div class="msg-bub ${m.from === cur.user ? 'sent' : 'recv'}">
+                    ${m.text ? m.text : `<audio src="${m.voice}" controls style="height:30px; width:150px"></audio>`}
+                    ${m.from === cur.user ? `<span class="read-status ${m.seen ? 'seen' : ''}">${m.seen ? '✓✓' : '✓'}</span>` : ''}
+                </div>
+            `).join('');
+            document.getElementById('chat-board').scrollTop = 99999;
+        }
+
+        function renderChatList() {
+            const list = [...new Set(msgs.map(m => m.from === cur.user ? m.to : m.from))];
+            document.getElementById('chat-sidebar').innerHTML = list.map(u => `<div style="padding:15px; border-bottom:1px solid #232a3a; cursor:pointer" onclick="target='${u}'; renderMsgs()">@${u}</div>`).join('');
+        }
+
+        function addNotif(to, text) { const u = db.find(x => x.user === to); if(u) { u.notifs.unshift(text); saveDB(); } }
+        function toggleNotifs() { const d = document.getElementById('notif-drop'); d.style.display = d.style.display === 'block' ? 'none' : 'block'; d.innerHTML = cur.notifs.length ? cur.notifs.map(n => `<div style="padding:10px; border-bottom:1px solid #232a3a">${n}</div>`).join('') : '<p>Нет уведомлений</p>'; }
+        function updateBadge() { const b = document.getElementById('notif-badge'); b.innerText = cur.notifs.length; b.classList.toggle('active', cur.notifs.length > 0); }
+        function sync() { localStorage.setItem('nn_session', JSON.stringify(cur)); let i = db.findIndex(x => x.user === cur.user); if(i !== -1) db[i] = cur; saveDB(); }
+        function saveDB() { localStorage.setItem('nn_db_v25', JSON.stringify(db)); }
+        function logout() { localStorage.removeItem('nn_session'); location.reload(); }
+        function showPage(id, el) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active')); document.getElementById(id).classList.add('active'); if(el) el.classList.add('active'); if(id === 'msg-page') renderMsgs(); }
+    </script>
+</body>
+</html>
